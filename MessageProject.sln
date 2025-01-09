@@ -1,0 +1,37 @@
+﻿
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 17
+VisualStudioVersion = 17.9.34622.214
+MinimumVisualStudioVersion = 10.0.40219.1
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Business", "Business\Business.csproj", "{69FD0B90-515B-4F4F-8DDC-EA395AECC34D}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "DataAccess", "DataAccess\DataAccess.csproj", "{B0A487EB-958F-4418-906C-AF035A7F4EA6}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "WebAPI", "WebAPI\WebAPI.csproj", "{1FAB0E19-6DD1-48D1-BBD4-8E19A2EC7A6F}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|Any CPU = Debug|Any CPU
+		Release|Any CPU = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{69FD0B90-515B-4F4F-8DDC-EA395AECC34D}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{69FD0B90-515B-4F4F-8DDC-EA395AECC34D}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{69FD0B90-515B-4F4F-8DDC-EA395AECC34D}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{69FD0B90-515B-4F4F-8DDC-EA395AECC34D}.Release|Any CPU.Build.0 = Release|Any CPU
+		{B0A487EB-958F-4418-906C-AF035A7F4EA6}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{B0A487EB-958F-4418-906C-AF035A7F4EA6}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{B0A487EB-958F-4418-906C-AF035A7F4EA6}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{B0A487EB-958F-4418-906C-AF035A7F4EA6}.Release|Any CPU.Build.0 = Release|Any CPU
+		{1FAB0E19-6DD1-48D1-BBD4-8E19A2EC7A6F}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{1FAB0E19-6DD1-48D1-BBD4-8E19A2EC7A6F}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{1FAB0E19-6DD1-48D1-BBD4-8E19A2EC7A6F}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{1FAB0E19-6DD1-48D1-BBD4-8E19A2EC7A6F}.Release|Any CPU.Build.0 = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(SolutionProperties) = preSolution
+		HideSolutionNode = FALSE
+	EndGlobalSection
+	GlobalSection(ExtensibilityGlobals) = postSolution
+		SolutionGuid = {58E240CD-B6A0-4C98-BC2B-0A404CE5B93B}
+	EndGlobalSection
+EndGlobal
