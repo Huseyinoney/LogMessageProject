@@ -1,15 +1,15 @@
 ﻿using Business.abstracts;
-using Business.concreate;
 using DataAccess.Dto;
+using DataAccess.Dto.BaseLog;
 
 namespace WebAPI.APIBackgroundService
 {
     public class BlockingCollectionBackgroundService : BackgroundService
     {
-        private readonly IBlockingCollection<ProducerDto> queue;
+        private readonly IBlockingCollection<BaseLogDTO> queue;
         private readonly IProducerService producerService;
 
-        public BlockingCollectionBackgroundService(IBlockingCollection<ProducerDto> queue, IProducerService producerService)
+        public BlockingCollectionBackgroundService(IBlockingCollection<BaseLogDTO> queue, IProducerService producerService)
         {
             this.queue = queue;
             this.producerService = producerService;
@@ -19,7 +19,7 @@ namespace WebAPI.APIBackgroundService
             while (!stoppingToken.IsCancellationRequested)
             {
                 var item = await queue.DeleteFromCollection(stoppingToken);
-                await producerService.ProduceAsync(item.topic, item);
+                await producerService.ProduceAsync(item.MessageSource, item);
             }
         }
     }

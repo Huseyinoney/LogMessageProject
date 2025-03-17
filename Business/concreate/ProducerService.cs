@@ -2,7 +2,9 @@
 using Business.concreate.Json;
 using Confluent.Kafka;
 using DataAccess.Dto;
+using DataAccess.Dto.BaseLog;
 using Microsoft.Extensions.Configuration;
+using Newtonsoft.Json;
 using ServiceStack.Text;
 using System.Text;
 using System.Text.Json;
@@ -13,7 +15,7 @@ namespace Business.concreate
     public class ProducerService : IProducerService
     {
         private readonly IConfiguration _configuration;
-        private readonly IProducer<Null, ProducerDto> _producer;
+        private readonly IProducer<Null, BaseLogDTO> _producer;
 
         public ProducerService(IConfiguration configuration)
         {
@@ -26,7 +28,8 @@ namespace Business.concreate
                     Acks = Acks.All,//none yapılmıştı
 
                 };
-                _producer = new ProducerBuilder<Null, ProducerDto>(producerconfig).SetValueSerializer(new KafkaMessageSerializer()).Build();
+                _producer = new ProducerBuilder<Null, BaseLogDTO>(producerconfig).SetValueSerializer(new KafkaMessageSerializer()).Build();
+                //_producer = new ProducerBuilder<Null, string>(producerconfig).Build();
             }
             catch (Exception ex)
             {
@@ -34,11 +37,24 @@ namespace Business.concreate
                 Console.WriteLine("bir hata olustu");
             }
         }
-        public Task ProduceAsync(string topic, ProducerDto producerDto)
+        //public Task ProduceAsync(string topic, BaseLogDTO baseLogDTO)
+        //{
+        //    var kafkaMessage = new Message<Null, BaseLogDTO> { Value = baseLogDTO };
+        //    _producer.ProduceAsync(topic, kafkaMessage);
+        //    return Task.CompletedTask;
+        //}
+        public Task ProduceAsync(string topic, BaseLogDTO baseLogDTO)
         {
-            var kafkaMessage = new Message<Null, ProducerDto> { Value = producerDto };
+
+            var kafkaMessage = new Message<Null, BaseLogDTO>
+            {
+                Value = baseLogDTO
+            };
+
             _producer.ProduceAsync(topic, kafkaMessage);
             return Task.CompletedTask;
         }
+
+
     }
 }

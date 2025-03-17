@@ -1,4 +1,5 @@
-﻿using System;
+﻿using DataAccess.Dto.BaseLog;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
@@ -6,8 +7,8 @@ using System.Threading.Tasks;
 
 namespace DataAccess.Dto
 {
-    public class ConsumerDto
+    public class InformationLogDTO : BaseLogDTO
     {
-        public string topic { get; set; } = string.Empty;
+       
     }
 }

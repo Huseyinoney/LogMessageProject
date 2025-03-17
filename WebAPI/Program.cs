@@ -1,6 +1,7 @@
 using Business.abstracts;
 using Business.concreate;
 using DataAccess.Dto;
+using DataAccess.Dto.BaseLog;
 using WebAPI.APIBackgroundService;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -11,12 +12,9 @@ builder.Services.AddHttpClient();
 builder.Services.AddControllers();
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
-builder.Services.AddSingleton<IBlockingCollection<ProducerDto>, BlockingCollectionService>();
+builder.Services.AddSingleton<IBlockingCollection<BaseLogDTO>, BlockingCollectionService>();
 builder.Services.AddSingleton<IProducerService, ProducerService>();
-builder.Services.AddSingleton<IConsumerService, ConsumerService>();
-builder.Services.AddSingleton<ISaveService, SaveService>();
 
-//builder.Services.AddHostedService<ProducerRequest>();
 builder.Services.AddHostedService<BlockingCollectionBackgroundService>();
 builder.Services.AddCors(options =>
 {

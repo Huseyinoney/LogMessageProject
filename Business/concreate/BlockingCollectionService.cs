@@ -1,5 +1,6 @@
 ﻿using Business.abstracts;
 using DataAccess.Dto;
+using DataAccess.Dto.BaseLog;
 using Microsoft.Extensions.Configuration;
 using System;
 using System.Collections.Concurrent;
@@ -11,9 +12,9 @@ using System.Threading.Tasks;
 
 namespace Business.concreate
 {
-    public class BlockingCollectionService : IBlockingCollection<ProducerDto>
+    public class BlockingCollectionService : IBlockingCollection<BaseLogDTO>
     {
-        private readonly Channel<ProducerDto> queue;
+        private readonly Channel<BaseLogDTO> queue;
         public BlockingCollectionService(IConfiguration configuration)
         {
             int.TryParse(configuration["QueueCapacity"], out int capacity);
@@ -22,15 +23,15 @@ namespace Business.concreate
             {
                 FullMode = BoundedChannelFullMode.Wait
             };
-            queue = Channel.CreateBounded<ProducerDto>(capacity);
+            queue = Channel.CreateBounded<BaseLogDTO>(capacity);
         }
 
-        public async ValueTask AddCollection(ProducerDto producerDto)
+        public async ValueTask AddCollection(BaseLogDTO baseLogDTO)
         {
-            await queue.Writer.WriteAsync(producerDto);
+            await queue.Writer.WriteAsync(baseLogDTO);
         }
 
-        public ValueTask<ProducerDto> DeleteFromCollection(CancellationToken cancellationToken)
+        public ValueTask<BaseLogDTO> DeleteFromCollection(CancellationToken cancellationToken)
         {
             var item = queue.Reader.ReadAsync(cancellationToken);
             return item;
