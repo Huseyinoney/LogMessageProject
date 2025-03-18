@@ -9,6 +9,5 @@ namespace DataAccess.Dto
 {
     public class InformationLogDTO : BaseLogDTO
     {
-       
     }
 }

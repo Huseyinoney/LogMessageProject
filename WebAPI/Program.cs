@@ -1,6 +1,5 @@
 using Business.abstracts;
 using Business.concreate;
-using DataAccess.Dto;
 using DataAccess.Dto.BaseLog;
 using WebAPI.APIBackgroundService;
 
@@ -14,6 +13,8 @@ builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 builder.Services.AddSingleton<IBlockingCollection<BaseLogDTO>, BlockingCollectionService>();
 builder.Services.AddSingleton<IProducerService, ProducerService>();
+builder.Services.AddSingleton<IKafkaMetadataService, KafkaMetadataService>();
+builder.Services.AddSingleton<IKafkaTopicValidator, KafkaTopicValidator>();
 
 builder.Services.AddHostedService<BlockingCollectionBackgroundService>();
 builder.Services.AddCors(options =>

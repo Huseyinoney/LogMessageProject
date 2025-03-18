@@ -8,9 +8,9 @@ using System.Threading.Tasks;
 
 namespace Business.abstracts
 {
-    public interface IBlockingCollection<T> where T : BaseLogDTO , new() 
+    public interface IBlockingCollection<T> where T : BaseLogDTO, new()
     {
-       ValueTask AddCollection(T baseDto);
+        ValueTask AddCollection(T baseDto);
         ValueTask<T> DeleteFromCollection(CancellationToken cancellationToken);
     }
 }

@@ -9,7 +9,6 @@ namespace DataAccess.Dto
 {
     public class EventLogDTO : BaseLogDTO
     {
-       
         public string SourceIP { get; set; }
         public string DestinationName { get; set; }
         public string DestinationIP { get; set; }

@@ -1,6 +1,9 @@
 ﻿using Business.abstracts;
 using DataAccess.Dto;
 using DataAccess.Dto.BaseLog;
+using System;
+using System.Threading;
+using System.Threading.Tasks;
 
 namespace WebAPI.APIBackgroundService
 {
@@ -8,18 +11,81 @@ namespace WebAPI.APIBackgroundService
     {
         private readonly IBlockingCollection<BaseLogDTO> queue;
         private readonly IProducerService producerService;
+        private readonly IKafkaMetadataService kafkaMetadataService;
+        private bool kafkaIsConnected = false;
 
-        public BlockingCollectionBackgroundService(IBlockingCollection<BaseLogDTO> queue, IProducerService producerService)
+        public BlockingCollectionBackgroundService(IBlockingCollection<BaseLogDTO> queue, IProducerService producerService, IKafkaMetadataService kafkaMetadataService)
         {
             this.queue = queue;
             this.producerService = producerService;
+            this.kafkaMetadataService = kafkaMetadataService;
         }
+
         protected override async Task ExecuteAsync(CancellationToken stoppingToken)
         {
+            await CheckKafkaConnection(stoppingToken); // İlk bağlantıyı kontrol et
+
             while (!stoppingToken.IsCancellationRequested)
             {
-                var item = await queue.DeleteFromCollection(stoppingToken);
-                await producerService.ProduceAsync(item.MessageSource, item);
+                if (!kafkaIsConnected)
+                {
+                    Console.WriteLine("⚠️ Kafka bağlantısı kaybedildi. Tekrar bağlanmayı deniyorum...");
+                    await CheckKafkaConnection(stoppingToken); // Koparsa tekrar bağlan
+                    await Task.Delay(60000);
+                }
+
+                if (kafkaIsConnected)
+                {
+                    try
+                    {
+                        var item = await queue.DeleteFromCollection(stoppingToken);
+
+                        bool result = await producerService.ProduceAsync(item.MessageSource, item);
+
+                        if (result)
+                        {
+                            Console.WriteLine("✅ Log Kafka'ya başarıyla gönderildi.");
+                        }
+                        else
+                        {
+                            Console.WriteLine("❌ Kafka'ya log gönderilemedi, bağlantı kontrol edilecek...");
+                            kafkaIsConnected = false; // Bağlantıyı tekrar test edeceğiz
+                            await queue.AddCollection(item); // Mesajı kuyruğa tekrar ekle
+                        }
+                    }
+                    catch (Exception ex)
+                    {
+                        Console.WriteLine($"⚠️ Beklenmeyen hata oluştu: {ex.Message}");
+                    }
+                }
+                // await Task.Delay(1000, stoppingToken); // 1 saniye bekle ve tekrar dene
+            }
+        }
+
+        private async Task CheckKafkaConnection(CancellationToken stoppingToken)
+        {
+            int retryDelay = 2000;  // 5 saniye bekleme süresi
+            int retryAttempts = 0;
+            int maxRetryCount = 20; // Maksimum 20 kez deneyelim
+
+            while (!kafkaIsConnected && retryAttempts < maxRetryCount && !stoppingToken.IsCancellationRequested)
+            {
+                kafkaIsConnected = kafkaMetadataService.IsKafkaAlive();
+                if (!kafkaIsConnected)
+                {
+                    Console.WriteLine($"🔄 Kafka bağlantısı başarısız, {retryDelay / 1000} saniye sonra tekrar denenecek... ({retryAttempts + 1}/{maxRetryCount})");
+                    retryAttempts++;
+                    await Task.Delay(retryDelay, stoppingToken);
+                }
+            }
+
+            if (kafkaIsConnected)
+            {
+                Console.WriteLine("✅ Kafka bağlantısı tekrar sağlandı!");
+            }
+            else
+            {
+                Console.WriteLine("🚨 Kafka bağlantısı uzun süredir sağlanamıyor, kuyruğa log eklenmeye devam edilecek.");
             }
         }
     }
