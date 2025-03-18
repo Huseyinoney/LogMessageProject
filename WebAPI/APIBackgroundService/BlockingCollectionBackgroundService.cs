@@ -1,9 +1,5 @@
 ﻿using Business.abstracts;
-using DataAccess.Dto;
 using DataAccess.Dto.BaseLog;
-using System;
-using System.Threading;
-using System.Threading.Tasks;
 
 namespace WebAPI.APIBackgroundService
 {
@@ -31,7 +27,8 @@ namespace WebAPI.APIBackgroundService
                 {
                     Console.WriteLine("⚠️ Kafka bağlantısı kaybedildi. Tekrar bağlanmayı deniyorum...");
                     await CheckKafkaConnection(stoppingToken); // Koparsa tekrar bağlan
-                    await Task.Delay(60000);
+                   
+                    if(!kafkaIsConnected) await Task.Delay(60000);
                 }
 
                 if (kafkaIsConnected)
@@ -44,6 +41,7 @@ namespace WebAPI.APIBackgroundService
 
                         if (result)
                         {
+                            Console.ForegroundColor = ConsoleColor.Green;
                             Console.WriteLine("✅ Log Kafka'ya başarıyla gönderildi.");
                         }
                         else

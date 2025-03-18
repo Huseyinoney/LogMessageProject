@@ -32,7 +32,11 @@ namespace Business.concreate
                     RetryBackoffMs = 1000,     // Hata sonrası yeniden deneme süresi (1 saniye)
                     EnableIdempotence = true,  // Mesajların çift gönderilmesini önler (Güvenli aktarım)
                     EnableDeliveryReports = true,  // Teslimat raporlarını al
-                    DeliveryReportFields = "status" // Yalnızca durum bilgisini al
+                    DeliveryReportFields = "status", // Yalnızca durum bilgisini al
+                    LingerMs = 5,
+                    BatchSize = 1024*1024,
+                 
+                    
 
                 };
                 _producer = new ProducerBuilder<Null, BaseLogDTO>(producerconfig).SetValueSerializer(new KafkaMessageSerializer()).Build();
