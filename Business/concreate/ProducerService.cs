@@ -1,14 +1,8 @@
 ﻿using Business.abstracts;
 using Business.concreate.Json;
 using Confluent.Kafka;
-using DataAccess.Dto;
 using DataAccess.Dto.BaseLog;
 using Microsoft.Extensions.Configuration;
-using Newtonsoft.Json;
-using ServiceStack.Text;
-using System.Text;
-using System.Text.Json;
-using System.Text.Unicode;
 
 namespace Business.concreate
 {
@@ -25,22 +19,21 @@ namespace Business.concreate
                 var producerconfig = new ProducerConfig
                 {
                     BootstrapServers = _configuration["Kafka:BootstrapServers"],
-                    Acks = Acks.All,//none yapılmıştı
-                    MessageTimeoutMs = 5000,   // Mesajın Kafka tarafından işlenme süresi (5 saniye)
-                    RequestTimeoutMs = 5000,   // Kafka'ya istek zaman aşımı (5 saniye)
-                    SocketTimeoutMs = 5000,    // Ağ (TCP) zaman aşımı (5 saniye)
-                    RetryBackoffMs = 1000,     // Hata sonrası yeniden deneme süresi (1 saniye)
-                    EnableIdempotence = true,  // Mesajların çift gönderilmesini önler (Güvenli aktarım)
+                    Acks = Acks.Leader,//none yapılmıştı
+                    MessageTimeoutMs = 300,   // Mesajın Kafka tarafından işlenme süresi (300 Msaniye)
+                    RequestTimeoutMs = 300,   // Kafka'ya istek zaman aşımı (300 Msaniye)
+                    SocketTimeoutMs = 300,    // Ağ (TCP) zaman aşımı (300 Msaniye)
+                    RetryBackoffMs = 500,     // Hata sonrası yeniden deneme süresi (500 Msaniye)
+                    EnableIdempotence = false,  // Mesajların çift gönderilmesini önler (Güvenli aktarım)
                     EnableDeliveryReports = true,  // Teslimat raporlarını al
                     DeliveryReportFields = "status", // Yalnızca durum bilgisini al
                     LingerMs = 5,
-                    BatchSize = 1024*1024,
-                 
-                    
+                    BatchSize = 1024 * 1024,
+                    CompressionType = CompressionType.Snappy
 
                 };
+
                 _producer = new ProducerBuilder<Null, BaseLogDTO>(producerconfig).SetValueSerializer(new KafkaMessageSerializer()).Build();
-                //_producer = new ProducerBuilder<Null, string>(producerconfig).Build();
             }
             catch (Exception ex)
             {
@@ -48,41 +41,6 @@ namespace Business.concreate
                 Console.WriteLine("bir hata olustu");
             }
         }
-
-        //public Task ProduceAsync(string topic, BaseLogDTO baseLogDTO)
-        //{
-
-        //    var kafkaMessage = new Message<Null, BaseLogDTO>
-        //    {
-        //        Value = baseLogDTO
-        //    };
-
-        //    _producer.ProduceAsync(topic, kafkaMessage);
-        //    return Task.CompletedTask;
-        //}
-
-        //public async Task ProduceAsync(string topic, BaseLogDTO baseLogDTO)
-        //{
-        //    try
-        //    {
-        //        var kafkaMessage = new Message<Null, BaseLogDTO>
-        //        {
-        //            Value = baseLogDTO
-        //        };
-
-        //        // Mesajın gönderilmesini bekliyoruz
-        //        await _producer.ProduceAsync(topic, kafkaMessage);
-
-        //        // Gerekirse burada işlem başarılı olduğunda bir işlem yapılabilir
-        //        Console.WriteLine($"Message sent to topic {topic} successfully.");
-        //    }
-        //    catch (Exception ex)
-        //    {
-        //        // Hata durumunda yapılacak işlemler
-        //        Console.WriteLine($"Error occurred while sending message to Kafka: {ex.Message}");
-        //        // İsterseniz buraya loglama veya hata bildirimi ekleyebilirsiniz.
-        //    }
-        //}
 
         public async Task<bool> ProduceAsync(string topic, BaseLogDTO baseLogDTO)
         {
@@ -98,10 +56,10 @@ namespace Business.concreate
                 // Mesaj başarılı bir şekilde gönderildi mi kontrol et
                 if (deliveryReport.Status == PersistenceStatus.Persisted)
                 {
+
                     return true;
                 }
                 return false;
-                   
             }
             catch (Exception ex)
             {

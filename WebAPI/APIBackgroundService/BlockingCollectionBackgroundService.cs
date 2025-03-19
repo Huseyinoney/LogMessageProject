@@ -27,8 +27,13 @@ namespace WebAPI.APIBackgroundService
                 {
                     Console.WriteLine("⚠️ Kafka bağlantısı kaybedildi. Tekrar bağlanmayı deniyorum...");
                     await CheckKafkaConnection(stoppingToken); // Koparsa tekrar bağlan
-                   
-                    if(!kafkaIsConnected) await Task.Delay(60000);
+
+                    if (!kafkaIsConnected)
+                    {
+                        Console.WriteLine("Tekrar Bağlanmayı 1 dakika sonra deneyecek");
+                        await Task.Delay(60000);
+
+                    }
                 }
 
                 if (kafkaIsConnected)
