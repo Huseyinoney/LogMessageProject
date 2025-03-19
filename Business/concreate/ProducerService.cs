@@ -19,10 +19,10 @@ namespace Business.concreate
                 var producerconfig = new ProducerConfig
                 {
                     BootstrapServers = _configuration["Kafka:BootstrapServers"],
-                    Acks = Acks.Leader,//none yapılmıştı
-                    MessageTimeoutMs = 300,   // Mesajın Kafka tarafından işlenme süresi (300 Msaniye)
-                    RequestTimeoutMs = 300,   // Kafka'ya istek zaman aşımı (300 Msaniye)
-                    SocketTimeoutMs = 300,    // Ağ (TCP) zaman aşımı (300 Msaniye)
+                    Acks = Acks.All,//none yapılmıştı
+                    MessageTimeoutMs = 5000,   // Mesajın Kafka tarafından işlenme süresi (300 Msaniye)
+                    RequestTimeoutMs = 1000,   // Kafka'ya istek zaman aşımı (300 Msaniye)
+                    SocketTimeoutMs = 1000,    // Ağ (TCP) zaman aşımı (300 Msaniye)
                     RetryBackoffMs = 500,     // Hata sonrası yeniden deneme süresi (500 Msaniye)
                     EnableIdempotence = false,  // Mesajların çift gönderilmesini önler (Güvenli aktarım)
                     EnableDeliveryReports = true,  // Teslimat raporlarını al
