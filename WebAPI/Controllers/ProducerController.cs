@@ -1,51 +1,4 @@
-﻿
-//using Business.abstracts;
-//using DataAccess.Dto;
-//using DataAccess.Dto.BaseLog;
-//using Microsoft.AspNetCore.Mvc;
-//using System.Collections.Concurrent;
-
-//namespace WebAPI.Controllers
-//{
-//    [Route("api/[controller]")]
-//    [ApiController]
-//    public class ProducerController : ControllerBase
-//    {
-//        private readonly IBlockingCollection<BaseLogDTO> _blockingCollection;
-//        public ProducerController(IBlockingCollection<BaseLogDTO> blockingCollection)
-//        {
-//            this._blockingCollection = blockingCollection;
-//        }
-
-//        [HttpPost("error")]
-//        public async Task Post([FromBody] ErrorLogDTO errorLogDTO)
-//        {
-//          await _blockingCollection.AddCollection(errorLogDTO);
-//        }
-//        [HttpPost("event")]
-//        public async Task Post([FromBody] EventLogDTO eventLogDTO)
-//        {
-//            await _blockingCollection.AddCollection(eventLogDTO);
-//        }
-//        [HttpPost("alarm")]
-//        public async Task Post([FromBody] AlarmLogDTO alarmLogDTO)
-//        {
-//            await _blockingCollection.AddCollection(alarmLogDTO);
-//        }
-//        [HttpPost("information")]
-//        public async Task Post([FromBody] InformationLogDTO ınformationLogDTO)
-//        {
-//            await _blockingCollection.AddCollection(ınformationLogDTO);
-//        }
-//        [HttpPost("warning")]
-//        public async Task Post([FromBody] WarningLogDTO warningLogDTO)
-//        {
-//            await _blockingCollection.AddCollection(warningLogDTO);
-//        }
-//    }
-//}
-
-using Business.abstracts;
+﻿using Business.abstracts;
 using DataAccess.Dto.BaseLog;
 using DataAccess.Dto;
 using Microsoft.AspNetCore.Mvc;
@@ -66,7 +19,11 @@ public class ProducerController : ControllerBase
     [HttpPost("error")]
     public async Task<IActionResult> PostError([FromBody] ErrorLogDTO errorLogDTO)
     {
-        return await ValidateAndProcessLog(errorLogDTO, "Error");
+        if (errorLogDTO.ErrorType == "Hardware" || errorLogDTO.ErrorType == "Software")
+        {
+            return await ValidateAndProcessLog(errorLogDTO, "Error");
+        }
+        return BadRequest(new { message = $"Invalid ErrorType. Expected {"Hardware or Software"}, but got {errorLogDTO.ErrorType}" });
     }
 
     [HttpPost("event")]
@@ -78,7 +35,11 @@ public class ProducerController : ControllerBase
     [HttpPost("alarm")]
     public async Task<IActionResult> PostAlarm([FromBody] AlarmLogDTO alarmLogDTO)
     {
-        return await ValidateAndProcessLog(alarmLogDTO, "Alarm");
+        if (alarmLogDTO.AlarmType == "Hardware" || alarmLogDTO.AlarmType == "Software")
+        {
+            return await ValidateAndProcessLog(alarmLogDTO, "Alarm");
+        }
+        return BadRequest(new { message = $"Invalid AlarmType. Expected {"Hardware or Software"}, but got {alarmLogDTO.AlarmType}" });
     }
 
     [HttpPost("information")]
@@ -90,7 +51,11 @@ public class ProducerController : ControllerBase
     [HttpPost("warning")]
     public async Task<IActionResult> PostWarning([FromBody] WarningLogDTO warningLogDTO)
     {
-        return await ValidateAndProcessLog(warningLogDTO, "Warning");
+        if (warningLogDTO.WarningType == "Hardware" || warningLogDTO.WarningType == "Software")
+        {
+            return await ValidateAndProcessLog(warningLogDTO, "Warning");
+        }
+        return BadRequest(new { message = $"Invalid WarningType. Expected {"Hardware or Software"}, but got {warningLogDTO.WarningType}" });
     }
 
     // 🔹 Genel metot: Doğrulama yapar ve log'u kuyruğa ekler

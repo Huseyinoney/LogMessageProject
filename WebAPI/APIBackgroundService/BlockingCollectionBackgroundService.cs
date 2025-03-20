@@ -126,12 +126,12 @@ namespace WebAPI.APIBackgroundService
             {
                 if (!kafkaIsConnected)
                 {
-                    Console.WriteLine("⚠️ Kafka bağlantısı kaybedildi. Tekrar bağlanmayı deniyorum...");
+                    Console.WriteLine("⚠️ Kafka bağlantısı kaybedildi. Tekrar bağlanmayı deniyorum...\n");
                     await CheckKafkaConnection(stoppingToken); // Koparsa tekrar bağlan
 
                     if (!kafkaIsConnected)
                     {
-                        Console.WriteLine("Tekrar Bağlanmayı 1 dakika sonra deneyecek");
+                        Console.WriteLine("Tekrar Bağlanmayı 1 dakika sonra deneyecek\n");
                         await Task.Delay(60000);
                     }
                 }
@@ -154,7 +154,7 @@ namespace WebAPI.APIBackgroundService
                             }
                             else
                             {
-                                Console.WriteLine("❌ Kafka'ya log gönderilemedi, bağlantı kontrol edilecek...");
+                                Console.WriteLine("❌ Kafka'ya log gönderilemedi, bağlantı kontrol edilecek...\n");
                                 kafkaIsConnected = false; // Bağlantıyı tekrar test edeceğiz
                                 await queue.AddCollection(item); // Mesajı kuyruğa tekrar ekle
                             }
