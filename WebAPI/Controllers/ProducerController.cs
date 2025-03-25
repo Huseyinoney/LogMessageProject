@@ -77,7 +77,7 @@ public class ProducerController : ControllerBase
 
             // Kuyruğa ekleme
             await _blockingCollection.AddCollection(log);
-            return Ok(new { message = $"{log.MessageType} log successfully processed." });
+            return Ok(new { message = $"{log.MessageType} log successfully processed."});
         }
         catch (Exception ex)
         {
