@@ -93,7 +93,7 @@ namespace Business.concreate
                     EnableDeliveryReports = true,
                     DeliveryReportFields = "status",
                     LingerMs = 5,
-                    
+
                     CompressionType = CompressionType.Snappy
                 };
 
@@ -139,7 +139,4 @@ namespace Business.concreate
             }
         }
     }
-
-
-
 }

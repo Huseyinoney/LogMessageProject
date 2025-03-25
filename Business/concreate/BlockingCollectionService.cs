@@ -31,9 +31,10 @@ namespace Business.concreate
             await queue.Writer.WriteAsync(baseLogDTO);
         }
 
-        public async Task<BaseLogDTO> DeleteFromCollection(CancellationToken cancellationToken)
+        public  ValueTask<BaseLogDTO> DeleteFromCollection(CancellationToken cancellationToken)
         {
-             return await queue.Reader.ReadAsync(cancellationToken).AsTask();
+            var item = queue.Reader.ReadAsync(cancellationToken);
+            return item;
           
         }
     }

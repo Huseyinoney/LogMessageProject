@@ -382,6 +382,7 @@ namespace WebAPI.APIBackgroundService
                 try
                 {
                     var item = await queue.DeleteFromCollection(stoppingToken);
+                    Console.WriteLine(item.MessageSource);
                     if (item is not null)
                     {
                         if (!topicBatches.ContainsKey(item.MessageSource))

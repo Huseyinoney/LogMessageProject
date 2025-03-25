@@ -11,6 +11,6 @@ namespace Business.abstracts
     public interface IBlockingCollection<T> where T : BaseLogDTO, new()
     {
         ValueTask AddCollection(T baseDto);
-        Task<T> DeleteFromCollection(CancellationToken cancellationToken);
+        ValueTask<T> DeleteFromCollection(CancellationToken cancellationToken);
     }
 }
