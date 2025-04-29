@@ -2,6 +2,7 @@
 using DataAccess.Dto.BaseLog;
 using DataAccess.Dto;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Http.HttpResults;
 
 [Route("api/[controller]")]
 [ApiController]
@@ -16,6 +17,13 @@ public class ProducerController : ControllerBase
         _kafkaTopicValidator = kafkaTopicValidator;
     }
 
+    [HttpGet("health")]
+    public  IActionResult GetStateOfHealth()
+    {
+        return StatusCode(200, new {Status = true});
+    }
+
+    //KRİTİK LOGLAR NE YAPILACAK BUNU DAHA SONRA SOR UNUTMA
     [HttpPost("error")]
     public async Task<IActionResult> PostError([FromBody] ErrorLogDTO errorLogDTO)
     {
