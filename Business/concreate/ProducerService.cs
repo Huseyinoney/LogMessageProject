@@ -3,6 +3,7 @@ using Business.concreate.Json;
 using Confluent.Kafka;
 using DataAccess.Dto.BaseLog;
 using Microsoft.Extensions.Configuration;
+using Newtonsoft.Json;
 
 namespace Business.concreate
 {
@@ -108,35 +109,70 @@ namespace Business.concreate
         }
 
         // Toplu gönderim için ProduceBatchAsync metodu
-        public async Task<bool> ProduceBatchAsync(string topic, List<BaseLogDTO> logs)
+        //public async Task<bool> ProduceBatchAsync(string topic, List<BaseLogDTO> logs)
+        //{
+        //    try
+        //    {
+        //        // Kafka'ya toplu mesaj gönderimi
+        //        var messages = logs.Select(log => new Message<Null, BaseLogDTO> { Value = log }).ToList();
+
+        //        // Mesajları göndermek için görevler listesi
+        //        var deliveryReports = new List<Task<DeliveryResult<Null, BaseLogDTO>>>();
+
+        //        foreach (var message in messages)
+        //        {
+        //            var task = _producer.ProduceAsync(topic, message);
+        //            deliveryReports.Add(task);
+        //        }
+
+        //        // Bütün teslim raporlarını bekle
+        //        await Task.WhenAll(deliveryReports);
+
+        //        // Tüm mesajların başarıyla gönderilip gönderilmediğini kontrol et
+        //        var allMessagesPersisted = deliveryReports.All(report => report.Result.Status == PersistenceStatus.Persisted);
+
+        //        return allMessagesPersisted;
+        //    }
+        //    catch (Exception ex)
+        //    {
+        //        Console.WriteLine($"Kafka'ya toplu gönderim hatası: {ex.Message}");
+        //        return false;
+        //    }
+        //}
+
+        public async Task<List<BaseLogDTO>> ProduceBatchAsync(string topic, List<BaseLogDTO> logs)
         {
+            var failedLogs = new List<BaseLogDTO>();
+
             try
             {
-                // Kafka'ya toplu mesaj gönderimi
                 var messages = logs.Select(log => new Message<Null, BaseLogDTO> { Value = log }).ToList();
-
-                // Mesajları göndermek için görevler listesi
                 var deliveryReports = new List<Task<DeliveryResult<Null, BaseLogDTO>>>();
 
                 foreach (var message in messages)
                 {
-                    var task = _producer.ProduceAsync(topic, message);
-                    deliveryReports.Add(task);
+                    deliveryReports.Add(_producer.ProduceAsync(topic, message));
                 }
 
-                // Bütün teslim raporlarını bekle
-                await Task.WhenAll(deliveryReports);
+                var results = await Task.WhenAll(deliveryReports);
 
-                // Tüm mesajların başarıyla gönderilip gönderilmediğini kontrol et
-                var allMessagesPersisted = deliveryReports.All(report => report.Result.Status == PersistenceStatus.Persisted);
-
-                return allMessagesPersisted;
+                for (int i = 0; i < results.Length; i++)
+                {
+                    if (results[i].Status != PersistenceStatus.Persisted)
+                    {
+                        failedLogs.Add(logs[i]);
+                        // Console.WriteLine($"❌ Mesaj gönderilemedi: {JsonConvert.SerializeObject(logs[i])}");
+                    }
+                }
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"Kafka'ya toplu gönderim hatası: {ex.Message}");
-                return false;
+                Console.WriteLine($"Kafka toplu gönderim hatası: {ex.Message}");
+                // Tüm batch başarısız olmuş sayılır
+                return logs;
             }
+
+            return failedLogs;
         }
     }
 }

@@ -288,24 +288,59 @@ namespace WebAPI.APIBackgroundService
             }
         }
 
+        //private async Task SendBatchToKafka(string topic, List<BaseLogDTO> batch)
+        //{
+        //    try
+        //    {
+        //        bool result = await producerService.ProduceBatchAsync(topic, batch);
+        //        if (result)
+        //        {
+        //            Console.ForegroundColor = ConsoleColor.Green;
+        //            Console.WriteLine($"✅ {topic} topic'ine {batch.Count} log başarıyla gönderildi.");
+        //        }
+        //        else
+        //        {
+        //            Console.ForegroundColor = ConsoleColor.Red;
+        //            Console.WriteLine($"❌ {topic} topic'ine gönderim başarısız. Kuyruğa geri alınıyor...");
+
+        //            kafkaIsConnected = false;
+
+        //            foreach (var log in batch)
+        //            {
+        //                await queue.AddCollection(log);
+        //            }
+        //        }
+        //    }
+        //    catch (Exception ex)
+        //    {
+        //        Console.ForegroundColor = ConsoleColor.Red;
+        //        Console.WriteLine($"⚠️ Kafka gönderim hatası: {ex.Message}");
+        //    }
+        //    finally
+        //    {
+        //        Console.ResetColor();
+        //    }
+        //}
+
         private async Task SendBatchToKafka(string topic, List<BaseLogDTO> batch)
         {
             try
             {
-                bool result = await producerService.ProduceBatchAsync(topic, batch);
-                if (result)
+                var failedLogs = await producerService.ProduceBatchAsync(topic, batch);
+                int successCount = batch.Count - failedLogs.Count;
+
+                if (failedLogs.Count == 0)
                 {
                     Console.ForegroundColor = ConsoleColor.Green;
                     Console.WriteLine($"✅ {topic} topic'ine {batch.Count} log başarıyla gönderildi.");
                 }
                 else
                 {
-                    Console.ForegroundColor = ConsoleColor.Red;
-                    Console.WriteLine($"❌ {topic} topic'ine gönderim başarısız. Kuyruğa geri alınıyor...");
-
+                    Console.ForegroundColor = ConsoleColor.Yellow;
+                    Console.WriteLine($"⚠️ {successCount} log gönderildi, {failedLogs.Count} log başarısız. Kuyruğa alınıyor...");
                     kafkaIsConnected = false;
 
-                    foreach (var log in batch)
+                    foreach (var log in failedLogs)
                     {
                         await queue.AddCollection(log);
                     }
@@ -321,6 +356,8 @@ namespace WebAPI.APIBackgroundService
                 Console.ResetColor();
             }
         }
+
+
 
         private async Task CheckKafkaConnection(CancellationToken stoppingToken)
         {
