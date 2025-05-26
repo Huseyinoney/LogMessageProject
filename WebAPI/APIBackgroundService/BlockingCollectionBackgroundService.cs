@@ -193,8 +193,8 @@ namespace WebAPI.APIBackgroundService
         private bool kafkaIsConnected = false;
 
         private const int BatchSize = 1000;
-        private readonly TimeSpan MaxWaitTime = TimeSpan.FromSeconds(10);
-        private readonly TimeSpan CheckInterval = TimeSpan.FromSeconds(1);
+        private readonly TimeSpan MaxWaitTime = TimeSpan.FromSeconds(15);
+        private readonly TimeSpan CheckInterval = TimeSpan.FromSeconds(30);
 
         private readonly ConcurrentDictionary<string, List<BaseLogDTO>> topicBatches = new();
         private readonly ConcurrentDictionary<string, DateTime> firstReceivedTimes = new();
@@ -356,8 +356,6 @@ namespace WebAPI.APIBackgroundService
                 Console.ResetColor();
             }
         }
-
-
 
         private async Task CheckKafkaConnection(CancellationToken stoppingToken)
         {
