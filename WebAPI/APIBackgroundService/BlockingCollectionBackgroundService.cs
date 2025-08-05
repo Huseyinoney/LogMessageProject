@@ -170,12 +170,6 @@
 //        }
 //    }
 //}
-
-
-
-
-
-
 //TEST EDİLECEK
 
 using Business.abstracts;
@@ -264,28 +258,38 @@ namespace WebAPI.APIBackgroundService
 
         private async Task PeriodicBatchSenderAsync(CancellationToken stoppingToken)
         {
-            while (!stoppingToken.IsCancellationRequested)
+            try
             {
-                await Task.Delay(CheckInterval, stoppingToken);
-
-                if (!kafkaIsConnected)
-                    continue;
-
-                foreach (var topic in topicBatches.Keys)
+                while (!stoppingToken.IsCancellationRequested)
                 {
-                    if (firstReceivedTimes.TryGetValue(topic, out var firstTime) &&
-                        topicBatches.TryGetValue(topic, out var batch) &&
-                        batch.Count > 0)
+                    await Task.Delay(CheckInterval, stoppingToken);
+
+                    if (!kafkaIsConnected)
+                        continue;
+
+                    foreach (var topic in topicBatches.Keys)
                     {
-                        if ((DateTime.UtcNow - firstTime) >= MaxWaitTime)
+                        if (firstReceivedTimes.TryGetValue(topic, out var firstTime) &&
+                            topicBatches.TryGetValue(topic, out var batch) &&
+                            batch.Count > 0)
                         {
-                            await SendBatchToKafka(topic, batch);
-                            batch.Clear();
-                            firstReceivedTimes.TryRemove(topic, out _);
+                            if ((DateTime.UtcNow - firstTime) >= MaxWaitTime)
+                            {
+                                await SendBatchToKafka(topic, batch);
+                                batch.Clear();
+                                firstReceivedTimes.TryRemove(topic, out _);
+                            }
                         }
                     }
                 }
             }
+            catch (Exception ex)
+            {
+
+                Console.WriteLine(ex.Message.ToString());
+            }
+
+         
         }
 
         //private async Task SendBatchToKafka(string topic, List<BaseLogDTO> batch)
