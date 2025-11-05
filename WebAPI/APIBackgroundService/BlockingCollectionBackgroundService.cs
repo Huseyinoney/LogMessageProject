@@ -193,6 +193,19 @@ namespace WebAPI.APIBackgroundService
         private readonly ConcurrentDictionary<string, List<BaseLogDTO>> topicBatches = new();
         private readonly ConcurrentDictionary<string, DateTime> firstReceivedTimes = new();
 
+
+        //Buradaki kodlar test için eklenecek concurency için
+
+        private readonly ConcurrentDictionary<string, SemaphoreSlim> topicLocks = new();
+
+        private SemaphoreSlim GetTopicLock(string topic)
+        {
+            return topicLocks.GetOrAdd(topic, _ => new SemaphoreSlim(1, 1));
+        }
+
+
+        //
+
         public BlockingCollectionBackgroundService(
             IBlockingCollection<BaseLogDTO> queue,
             IProducerService producerService,
@@ -203,113 +216,114 @@ namespace WebAPI.APIBackgroundService
             this.kafkaMetadataService = kafkaMetadataService;
         }
 
-        protected override async Task ExecuteAsync(CancellationToken stoppingToken)
-        {
-            await CheckKafkaConnection(stoppingToken);
+        //protected override async Task ExecuteAsync(CancellationToken stoppingToken)
+        //{
+        //    await CheckKafkaConnection(stoppingToken);
 
-            var processingTask = ProcessQueueAsync(stoppingToken);
-            var periodicTask = PeriodicBatchSenderAsync(stoppingToken);
+        //    var processingTask = ProcessQueueAsync(stoppingToken);
+        //    var periodicTask = PeriodicBatchSenderAsync(stoppingToken);
 
-            await Task.WhenAll(processingTask, periodicTask);
-        }
+        //    await Task.WhenAll(processingTask, periodicTask);
+        //}
 
-        private async Task ProcessQueueAsync(CancellationToken stoppingToken)
-        {
-            while (!stoppingToken.IsCancellationRequested)
-            {
-                if (!kafkaIsConnected)
-                {
-                    await CheckKafkaConnection(stoppingToken);
-                    await Task.Delay(1000, stoppingToken);
-                    continue;
-                }
+        //private async Task ProcessQueueAsync(CancellationToken stoppingToken)
+        //{
+        //    while (!stoppingToken.IsCancellationRequested)
+        //    {
+        //        if (!kafkaIsConnected)
+        //        {
+        //            await CheckKafkaConnection(stoppingToken);
+        //            await Task.Delay(1000, stoppingToken);
+        //            continue;
+        //        }
 
-                try
-                {
-                    var item = await queue.DeleteFromCollection(stoppingToken);
+        //        try
+        //        {
+        //            var item = await queue.DeleteFromCollection(stoppingToken);
 
-                    if (item is null)
-                        continue;
+        //            if (item is null)
+        //                continue;
 
-                    var topic = item.MessageSource;
+        //            var topic = item.MessageSource;
 
-                    var batch = topicBatches.GetOrAdd(topic, _ => new List<BaseLogDTO>());
-                    batch.Add(item);
+        //            var batch = topicBatches.GetOrAdd(topic, _ => new List<BaseLogDTO>());
+        //            batch.Add(item);
 
-                    if (!firstReceivedTimes.ContainsKey(topic))
-                    {
-                        firstReceivedTimes[topic] = DateTime.UtcNow;
-                    }
+        //            if (!firstReceivedTimes.ContainsKey(topic))
+        //            {
+        //                firstReceivedTimes[topic] = DateTime.UtcNow;
+        //            }
 
-                    if (batch.Count >= BatchSize)
-                    {
-                        await SendBatchToKafka(topic, batch);
-                        batch.Clear();
-                        firstReceivedTimes.TryRemove(topic, out _);
-                    }
-                }
-                catch (OperationCanceledException) { break; }
-                catch (Exception ex)
-                {
-                    Console.WriteLine($"⚠️ Kuyruk okuma hatası: {ex.Message}");
-                }
-            }
-        }
+        //            if (batch.Count >= BatchSize)
+        //            {
+        //                await SendBatchToKafka(topic, batch);
+        //                batch.Clear();
+        //                firstReceivedTimes.TryRemove(topic, out _);
+        //            }
+        //        }
+        //        catch (OperationCanceledException) { break; }
+        //        catch (Exception ex)
+        //        {
+        //            Console.WriteLine($"⚠️ Kuyruk okuma hatası: {ex.Message}");
+        //        }
+        //    }
+        //}
 
-        private async Task PeriodicBatchSenderAsync(CancellationToken stoppingToken)
-        {
-            try
-            {
-                while (!stoppingToken.IsCancellationRequested)
-                {
-                    await Task.Delay(CheckInterval, stoppingToken);
 
-                    if (!kafkaIsConnected)
-                        continue;
+        //// bu metodda bi mantık hatası var ama publishte çalışıyordu
+        //private async Task PeriodicBatchSenderAsync(CancellationToken stoppingToken)
+        //{
+        //    try
+        //    {
+        //        while (!stoppingToken.IsCancellationRequested)
+        //        {
+        //            await Task.Delay(CheckInterval, stoppingToken);
 
-                    foreach (var topic in topicBatches.Keys)
-                    {
-                        if (firstReceivedTimes.TryGetValue(topic, out var firstTime) &&
-                            topicBatches.TryGetValue(topic, out var batch) &&
-                            batch.Count > 0)
-                        {
-                            if ((DateTime.UtcNow - firstTime) >= MaxWaitTime)
-                            {
-                                await SendBatchToKafka(topic, batch);
-                                batch.Clear();
-                                firstReceivedTimes.TryRemove(topic, out _);
-                            }
-                        }
-                    }
-                }
-            }
-            catch (Exception ex)
-            {
+        //            if (!kafkaIsConnected)
+        //                continue;
 
-                Console.WriteLine(ex.Message.ToString());
-            }
+        //            foreach (var topic in topicBatches.Keys)
+        //            {
+        //                if (firstReceivedTimes.TryGetValue(topic, out var firstTime) &&
+        //                    topicBatches.TryGetValue(topic, out var batch) &&
+        //                    batch.Count > 0)
+        //                {
+        //                    if ((DateTime.UtcNow - firstTime) >= MaxWaitTime)
+        //                    {
+        //                        await SendBatchToKafka(topic, batch);
+        //                        batch.Clear();
+        //                        firstReceivedTimes.TryRemove(topic, out _);
+        //                    }
+        //                }
+        //            }
+        //        }
+        //    }
+        //    catch (Exception ex)
+        //    {
 
-         
-        }
+        //        Console.WriteLine(ex.Message.ToString());
+        //    }
+        //}
 
         //private async Task SendBatchToKafka(string topic, List<BaseLogDTO> batch)
         //{
         //    try
         //    {
-        //        bool result = await producerService.ProduceBatchAsync(topic, batch);
-        //        if (result)
+        //        var failedLogs = await producerService.ProduceBatchAsync(topic, batch);
+        //        int successCount = batch.Count - failedLogs.Count;
+
+        //        if (failedLogs.Count == 0)
         //        {
         //            Console.ForegroundColor = ConsoleColor.Green;
         //            Console.WriteLine($"✅ {topic} topic'ine {batch.Count} log başarıyla gönderildi.");
         //        }
         //        else
         //        {
-        //            Console.ForegroundColor = ConsoleColor.Red;
-        //            Console.WriteLine($"❌ {topic} topic'ine gönderim başarısız. Kuyruğa geri alınıyor...");
-
+        //            Console.ForegroundColor = ConsoleColor.Yellow;
+        //            Console.WriteLine($"⚠️ {successCount} log gönderildi, {failedLogs.Count} log başarısız. Kuyruğa alınıyor...");
         //            kafkaIsConnected = false;
 
-        //            foreach (var log in batch)
+        //            foreach (var log in failedLogs)
         //            {
         //                await queue.AddCollection(log);
         //            }
@@ -326,7 +340,7 @@ namespace WebAPI.APIBackgroundService
         //    }
         //}
 
-        private async Task SendBatchToKafka(string topic, List<BaseLogDTO> batch)
+        private async Task<bool> SendBatchToKafka(string topic, List<BaseLogDTO> batch)
         {
             try
             {
@@ -336,28 +350,267 @@ namespace WebAPI.APIBackgroundService
                 if (failedLogs.Count == 0)
                 {
                     Console.ForegroundColor = ConsoleColor.Green;
-                    Console.WriteLine($"✅ {topic} topic'ine {batch.Count} log başarıyla gönderildi.");
+                    Console.WriteLine($" {topic} topic'ine {batch.Count} log başarıyla gönderildi.");
+                    return true;
                 }
                 else
                 {
                     Console.ForegroundColor = ConsoleColor.Yellow;
-                    Console.WriteLine($"⚠️ {successCount} log gönderildi, {failedLogs.Count} log başarısız. Kuyruğa alınıyor...");
+                    Console.WriteLine($" {successCount} log gönderildi, {failedLogs.Count} log başarısız. Kuyruğa alınıyor...");
                     kafkaIsConnected = false;
 
                     foreach (var log in failedLogs)
                     {
                         await queue.AddCollection(log);
                     }
+
+                    return false;
                 }
             }
             catch (Exception ex)
             {
                 Console.ForegroundColor = ConsoleColor.Red;
-                Console.WriteLine($"⚠️ Kafka gönderim hatası: {ex.Message}");
+                Console.WriteLine($" Kafka gönderim hatası: {ex.Message}");
+                kafkaIsConnected = false;
+                return false;
             }
             finally
             {
                 Console.ResetColor();
+            }
+        }
+
+        protected override async Task ExecuteAsync(CancellationToken stoppingToken)
+        {
+            await CheckKafkaConnection(stoppingToken);
+
+            while (!stoppingToken.IsCancellationRequested)
+            {
+                var processingTask = ProcessQueueAsync(stoppingToken);
+                var batchSenderTask = PeriodicBatchSenderAsync(stoppingToken);
+
+                var completedTask = await Task.WhenAny(processingTask, batchSenderTask);
+
+                if (completedTask.IsFaulted)
+                {
+                    Console.WriteLine(" Bir görev hata verdi, yeniden başlatılıyor...");
+                    // Hatalıysa Kafka bağlantısını yeniden kontrol et
+                    await CheckKafkaConnection(stoppingToken);
+                }
+                else if (completedTask.IsCanceled)
+                {
+                    break;
+                }
+                // Eğer tamamlandıysa (olması zor), döngü devam eder ve görevler tekrar başlar
+            }
+        }
+
+        private async Task ProcessQueueAsync(CancellationToken stoppingToken)
+        {
+            while (!stoppingToken.IsCancellationRequested)
+            {
+                //test için
+                SemaphoreSlim topicLock = null;
+                //
+                try
+                {
+                    if (!kafkaIsConnected)
+                    {
+                        //await CheckKafkaConnection(stoppingToken);
+                        await Task.Delay(1000, stoppingToken);
+                        continue;
+                    }
+
+
+                    var item = await queue.DeleteFromCollection(stoppingToken);
+                    if (item is null)
+                        continue;
+
+                    var topic = item.MessageSource;
+
+                    // test için 
+
+                    topicLock = GetTopicLock(topic);
+                    await topicLock.WaitAsync(stoppingToken);
+
+                    //
+                    var batch = topicBatches.GetOrAdd(topic, _ => new List<BaseLogDTO>());
+                    batch.Add(item);
+
+                    if (!firstReceivedTimes.ContainsKey(topic))
+                        firstReceivedTimes[topic] = DateTime.UtcNow;
+
+                    //if (batch.Count >= BatchSize)
+                    //{
+                    //    await SendBatchToKafka(topic, batch);
+                    //    batch.Clear();
+                    //    firstReceivedTimes.TryRemove(topic, out _);
+                    //}
+
+                    if (batch.Count >= BatchSize)
+                    {
+                        var success = await SendBatchToKafka(topic, batch);
+                        if (success)
+                        {
+                            batch.Clear();
+                            firstReceivedTimes.TryRemove(topic, out _);
+                        }
+                        else
+                        {
+                            batch.Clear();
+                            await Task.Delay(1000, stoppingToken); // opsiyonel: tekrar denemeden önce bekle
+                        }
+                    }
+                }
+
+
+                catch (OperationCanceledException)
+                {
+                    break;
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($" ProcessQueueAsync hatası: {ex.Message}");
+                }
+                finally
+                {
+                    topicLock?.Release(); // lock'u her durumda serbest bırak
+                }
+
+            }
+        }
+
+        //private async Task PeriodicBatchSenderAsync(CancellationToken stoppingToken)
+        //{
+        //    while (!stoppingToken.IsCancellationRequested)
+        //    {
+
+
+        //        try
+        //        {
+        //            await Task.Delay(CheckInterval, stoppingToken);
+
+        //            if (!kafkaIsConnected)
+        //            {
+
+        //                await CheckKafkaConnection(stoppingToken);
+        //                await Task.Delay(1000, stoppingToken);
+        //                continue;
+        //            }
+
+        //            foreach (var topic in topicBatches.Keys.ToList())
+        //            {
+        //                //
+        //                SemaphoreSlim topicLock = null;
+        //                //
+        //                if (firstReceivedTimes.TryGetValue(topic, out var firstTime) &&
+        //                    topicBatches.TryGetValue(topic, out var batch) &&
+        //                    batch.Count > 0)
+        //                {
+        //                    //if ((DateTime.UtcNow - firstTime) >= MaxWaitTime)
+        //                    //{
+        //                    //    await SendBatchToKafka(topic, batch);
+        //                    //    batch.Clear();
+        //                    //    firstReceivedTimes.TryRemove(topic, out _);
+        //                    //}
+
+        //                    //
+        //                    topicLock = GetTopicLock(topic);
+        //                    await topicLock.WaitAsync(stoppingToken);
+        //                    //
+
+        //                    if ((DateTime.UtcNow - firstTime) >= MaxWaitTime)
+        //                    {
+        //                        var success = await SendBatchToKafka(topic, batch);
+        //                        if (success)
+        //                        {
+        //                            batch.Clear();
+        //                            firstReceivedTimes.TryRemove(topic, out _);
+        //                        }
+        //                        else
+        //                        {
+        //                            batch.Clear();
+        //                            await Task.Delay(1000, stoppingToken); // opsiyonel: Kafka yoksa biraz bekle
+        //                        }
+        //                    }
+        //                }
+        //            }
+        //        }
+        //        catch (OperationCanceledException)
+        //        {
+        //            break;
+        //        }
+        //        catch (Exception ex)
+        //        {
+        //            Console.WriteLine($"⚠️ PeriodicBatchSenderAsync hatası: {ex.Message}");
+        //        }
+
+        //    }
+        //}
+
+
+        private async Task PeriodicBatchSenderAsync(CancellationToken stoppingToken)
+        {
+            while (!stoppingToken.IsCancellationRequested)
+            {
+                try
+                {
+                    await Task.Delay(CheckInterval, stoppingToken);
+
+                    if (!kafkaIsConnected)
+                    {
+                        await CheckKafkaConnection(stoppingToken);
+                        await Task.Delay(1000, stoppingToken);
+                        continue;
+                    }
+
+                    foreach (var topic in topicBatches.Keys.ToList())
+                    {
+                        SemaphoreSlim topicLock = null;
+
+                        try
+                        {
+                            if (firstReceivedTimes.TryGetValue(topic, out var firstTime) &&
+                                topicBatches.TryGetValue(topic, out var batch) &&
+                                batch.Count > 0)
+                            {
+                                if ((DateTime.UtcNow - firstTime) >= MaxWaitTime)
+                                {
+                                    topicLock = GetTopicLock(topic);
+                                    await topicLock.WaitAsync(stoppingToken);
+
+                                    var success = await SendBatchToKafka(topic, batch);
+                                    if (success)
+                                    {
+                                        batch.Clear();
+                                        firstReceivedTimes.TryRemove(topic, out _);
+                                    }
+                                    else
+                                    {
+                                        batch.Clear();
+                                        await Task.Delay(1000, stoppingToken);
+                                    }
+                                }
+                            }
+                        }
+                        catch (Exception ex)
+                        {
+                            Console.WriteLine($" PeriodicBatchSenderAsync iç topic hatası: {ex.Message}");
+                        }
+                        finally
+                        {
+                            topicLock?.Release();
+                        }
+                    }
+                }
+                catch (OperationCanceledException)
+                {
+                    break;
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($" PeriodicBatchSenderAsync hatası: {ex.Message}");
+                }
             }
         }
 
@@ -371,15 +624,15 @@ namespace WebAPI.APIBackgroundService
                 kafkaIsConnected = kafkaMetadataService.IsKafkaAlive();
                 if (!kafkaIsConnected)
                 {
-                    Console.WriteLine($"🔄 Kafka bağlantısı kurulamadı. {retryCount + 1}/{maxRetry} tekrar denenecek...");
+                    Console.WriteLine($" Kafka bağlantısı kurulamadı. {retryCount + 1}/{maxRetry} tekrar denenecek...");
                     retryCount++;
                     await Task.Delay(2000, stoppingToken);
                 }
             }
 
             Console.WriteLine(kafkaIsConnected
-                ? "✅ Kafka bağlantısı sağlandı!"
-                : "🚨 Kafka bağlantısı kurulamadı.");
+                ? " Kafka bağlantısı sağlandı!"
+                : " Kafka bağlantısı kurulamadı.");
         }
     }
 }

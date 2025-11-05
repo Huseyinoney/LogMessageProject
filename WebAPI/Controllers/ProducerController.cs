@@ -33,6 +33,13 @@ public class ProducerController : ControllerBase
         }
         return BadRequest(new { message = $"Invalid ErrorType. Expected {"Hardware or Software"}, but got {errorLogDTO.ErrorType}" });
     }
+    [HttpPost("adalet")]
+    public async Task<IActionResult> PostError()
+    {
+
+        return StatusCode(400);
+    }
+
 
     [HttpPost("event")]
     public async Task<IActionResult> PostEvent([FromBody] EventLogDTO eventLogDTO)

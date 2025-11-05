@@ -85,12 +85,12 @@ namespace Business.concreate
                 var producerConfig = new ProducerConfig
                 {
                     BootstrapServers = _configuration["Kafka:BootstrapServers"],
-                    Acks = Acks.Leader,
+                    Acks = Acks.All,
                     MessageTimeoutMs = 5000,
                     RequestTimeoutMs = 1000,
                     SocketTimeoutMs = 1000,
                     RetryBackoffMs = 500,
-                    EnableIdempotence = false,
+                    EnableIdempotence = true,
                     EnableDeliveryReports = true,
                     DeliveryReportFields = "status",
                     LingerMs = 5,
