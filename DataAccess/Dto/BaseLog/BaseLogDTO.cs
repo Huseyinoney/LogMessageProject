@@ -18,5 +18,7 @@ namespace DataAccess.Dto.BaseLog
 
         [JsonPropertyName("dateTime")]
         public DateTime DateTime { get; set; }
+
+        
     }
 }

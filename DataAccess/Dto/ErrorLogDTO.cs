@@ -10,8 +10,8 @@ namespace DataAccess.Dto
 {
     public class ErrorLogDTO : BaseLogDTO
     {
-        [JsonPropertyName("errorType")]
-        public string ErrorType { get; set; }
+        [JsonPropertyName("messageSourceType")]
+        public string MessageSourceType { get; set; }
 
         [JsonPropertyName("hardwareIP")]
         public string HardwareIP { get; set; }

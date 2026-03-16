@@ -27,11 +27,11 @@ public class ProducerController : ControllerBase
     [HttpPost("error")]
     public async Task<IActionResult> PostError([FromBody] ErrorLogDTO errorLogDTO)
     {
-        if (errorLogDTO.ErrorType == "Hardware" || errorLogDTO.ErrorType == "Software")
+        if (errorLogDTO.MessageSourceType == "Hardware" || errorLogDTO.MessageSourceType == "Software")
         {
             return await ValidateAndProcessLog(errorLogDTO, "Error");
         }
-        return BadRequest(new { message = $"Invalid ErrorType. Expected {"Hardware or Software"}, but got {errorLogDTO.ErrorType}" });
+        return BadRequest(new { message = $"Invalid ErrorType. Expected {"Hardware or Software"}, but got {errorLogDTO.MessageSourceType}" });
     }
     [HttpPost("adalet")]
     public async Task<IActionResult> PostError()
@@ -50,11 +50,11 @@ public class ProducerController : ControllerBase
     [HttpPost("alarm")]
     public async Task<IActionResult> PostAlarm([FromBody] AlarmLogDTO alarmLogDTO)
     {
-        if (alarmLogDTO.AlarmType == "Hardware" || alarmLogDTO.AlarmType == "Software")
+        if (alarmLogDTO.MessageSourceType == "Hardware" || alarmLogDTO.MessageSourceType == "Software")
         {
             return await ValidateAndProcessLog(alarmLogDTO, "Alarm");
         }
-        return BadRequest(new { message = $"Invalid AlarmType. Expected {"Hardware or Software"}, but got {alarmLogDTO.AlarmType}" });
+        return BadRequest(new { message = $"Invalid AlarmType. Expected {"Hardware or Software"}, but got {alarmLogDTO.MessageSourceType}" });
     }
 
     [HttpPost("information")]
@@ -66,11 +66,11 @@ public class ProducerController : ControllerBase
     [HttpPost("warning")]
     public async Task<IActionResult> PostWarning([FromBody] WarningLogDTO warningLogDTO)
     {
-        if (warningLogDTO.WarningType == "Hardware" || warningLogDTO.WarningType == "Software")
+        if (warningLogDTO.MessageSourceType == "Hardware" || warningLogDTO.MessageSourceType == "Software")
         {
             return await ValidateAndProcessLog(warningLogDTO, "Warning");
         }
-        return BadRequest(new { message = $"Invalid WarningType. Expected {"Hardware or Software"}, but got {warningLogDTO.WarningType}" });
+        return BadRequest(new { message = $"Invalid WarningType. Expected {"Hardware or Software"}, but got {warningLogDTO.MessageSourceType}" });
     }
 
     // 🔹 Genel metot: Doğrulama yapar ve log'u kuyruğa ekler

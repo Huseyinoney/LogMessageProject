@@ -11,8 +11,8 @@ namespace DataAccess.Dto
     public class WarningLogDTO : BaseLogDTO
     {
 
-        [JsonPropertyName("warningType")]
-        public string WarningType { get; set; }
+        [JsonPropertyName("messageSourceType")]
+        public string MessageSourceType { get; set; }
 
         [JsonPropertyName("hardwareIP")]
         public string HardwareIP { get; set; }

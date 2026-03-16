@@ -21,7 +21,7 @@ namespace Business.concreate
 
             BoundedChannelOptions options = new(capacity)
             {
-                FullMode = BoundedChannelFullMode.Wait
+                FullMode = BoundedChannelFullMode.DropOldest
             };
             queue = Channel.CreateBounded<BaseLogDTO>(capacity);
         }

@@ -10,8 +10,8 @@ namespace DataAccess.Dto
 {
     public class AlarmLogDTO : BaseLogDTO
     {
-        [JsonPropertyName("alarmType")]
-        public string AlarmType { get; set; }
+        [JsonPropertyName("messageSourceType")]
+        public string MessageSourceType { get; set; }
 
         [JsonPropertyName("hardwareIP")]
         public string HardwareIP { get; set; }
