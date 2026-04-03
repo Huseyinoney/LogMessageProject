@@ -10,17 +10,92 @@ public class ProducerController : ControllerBase
 {
     private readonly IBlockingCollection<BaseLogDTO> _blockingCollection;
     private readonly IKafkaTopicValidator _kafkaTopicValidator;
+    private readonly IKafkaMetadataService _kafkaMetadataService;
+    private readonly IElasticHealthService _elasticHealthService;
+    private readonly IKibanaHealthService _kibanaHealthService;
+    private readonly ILogstashHealthService _logstashHealthService;
 
-    public ProducerController(IBlockingCollection<BaseLogDTO> blockingCollection, IKafkaTopicValidator kafkaTopicValidator)
+    public ProducerController(
+     IBlockingCollection<BaseLogDTO> blockingCollection,
+     IKafkaTopicValidator kafkaTopicValidator,
+     IKafkaMetadataService kafkaMetadataService,
+     IElasticHealthService elasticHealthService,
+     IKibanaHealthService kibanaHealthService,
+     ILogstashHealthService logstashHealthService)
     {
         _blockingCollection = blockingCollection;
         _kafkaTopicValidator = kafkaTopicValidator;
+        _kafkaMetadataService = kafkaMetadataService;
+        _elasticHealthService = elasticHealthService;
+        _kibanaHealthService = kibanaHealthService;
+        _logstashHealthService = logstashHealthService;
     }
-
     [HttpGet("health")]
-    public  IActionResult GetStateOfHealth()
+    public async Task<IActionResult> GetStateOfHealth()
     {
-        return StatusCode(200, new {Status = true});
+        var timeout = TimeSpan.FromSeconds(2);
+
+        async Task<bool> SafeCheck(Func<Task<bool>> checkFunc)
+        {
+            try
+            {
+                var task = checkFunc();
+                var completed = await Task.WhenAny(task, Task.Delay(timeout));
+
+                if (completed != task)
+                    return false; // timeout
+
+                return await task;
+            }
+            catch
+            {
+                return false;
+            }
+        }
+
+        async Task<bool> SafeCheckSync(Func<bool> checkFunc)
+        {
+            try
+            {
+                return await Task.Run(checkFunc);
+            }
+            catch
+            {
+                return false;
+            }
+        }
+
+        var sw = System.Diagnostics.Stopwatch.StartNew();
+
+        var kafkaTask = SafeCheckSync(() => _kafkaMetadataService.IsKafkaAlive());
+        var elasticTask = SafeCheck(() => _elasticHealthService.IsElasticAlive());
+        var kibanaTask = SafeCheck(() => _kibanaHealthService.IsKibanaAlive());
+        var logstashTask = SafeCheck(() => _logstashHealthService.IsLogstashAlive());
+
+        await Task.WhenAll(kafkaTask, elasticTask, kibanaTask, logstashTask);
+
+        var kafka = kafkaTask.Result;
+        var elastic = elasticTask.Result;
+        var kibana = kibanaTask.Result;
+        var logstash = logstashTask.Result;
+
+        sw.Stop();
+
+        var result = new
+        {
+            status = (kafka && elastic && kibana && logstash) ? "Healthy" : "Degraded",
+            durationMs = sw.ElapsedMilliseconds,
+            services = new
+            {
+                kafka,
+                elasticsearch = elastic,
+                kibana,
+                logstash
+            },
+            timestamp = DateTime.UtcNow
+        };
+
+        return StatusCode(200, result);
     }
 
     //KRİTİK LOGLAR NE YAPILACAK BUNU DAHA SONRA SOR UNUTMA
@@ -33,13 +108,6 @@ public class ProducerController : ControllerBase
         }
         return BadRequest(new { message = $"Invalid ErrorType. Expected {"Hardware or Software"}, but got {errorLogDTO.MessageSourceType}" });
     }
-    [HttpPost("adalet")]
-    public async Task<IActionResult> PostError()
-    {
-
-        return StatusCode(400);
-    }
-
 
     [HttpPost("event")]
     public async Task<IActionResult> PostEvent([FromBody] EventLogDTO eventLogDTO)
@@ -92,7 +160,7 @@ public class ProducerController : ControllerBase
 
             // Kuyruğa ekleme
             await _blockingCollection.AddCollection(log);
-            return Ok(new { message = $"{log.MessageType} log successfully processed."});
+            return Ok(new { message = $"{log.MessageType} log successfully processed." });
         }
         catch (Exception ex)
         {
