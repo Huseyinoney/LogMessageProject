@@ -28,10 +28,15 @@ namespace Business.concreate
 
                 var content = await response.Content.ReadAsStringAsync();
                 using var doc = JsonDocument.Parse(content);
-                if (doc.RootElement.TryGetProperty("status", out var status))
+
+                if (doc.RootElement.TryGetProperty("status", out var status) &&
+                    status.TryGetProperty("overall", out var overall) &&
+                    overall.TryGetProperty("level", out var level))
                 {
-                    return status.GetString() == "green" || status.GetString() == "yellow";
+                    var value = level.GetString();
+                    return value == "available" || value == "degraded";
                 }
+
                 return false;
             }
             catch
