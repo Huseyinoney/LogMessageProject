@@ -22,6 +22,9 @@ builder.Services.AddSingleton<ILogstashHealthService, LogstashHealthService>();
 builder.Services.AddSingleton<IKibanaHealthService, KibanaHealthService>();
 
 builder.Services.AddHostedService<BlockingCollectionBackgroundService>();
+builder.Services.AddSingleton<IHealthStateService, HealthStateService>();
+
+builder.Services.AddHostedService<HealthCheckBackgroundService>();
 
 builder.Services.AddCors(options =>
 {

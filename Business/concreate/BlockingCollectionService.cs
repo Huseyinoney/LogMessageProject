@@ -23,7 +23,7 @@ namespace Business.concreate
             {
                 FullMode = BoundedChannelFullMode.DropOldest
             };
-            queue = Channel.CreateBounded<BaseLogDTO>(capacity);
+            queue = Channel.CreateBounded<BaseLogDTO>(options);
         }
 
         public async ValueTask AddCollection(BaseLogDTO baseLogDTO)

@@ -12,6 +12,7 @@ namespace WebAPI.APIBackgroundService
         private readonly IBlockingCollection<BaseLogDTO> queue;
         private readonly IProducerService producerService;
         private readonly IKafkaMetadataService kafkaMetadataService;
+        private readonly IHealthStateService healthStateService;
 
         // 0 = disconnected, 1 = connected
         private int kafkaConnected = 0;
@@ -20,7 +21,8 @@ namespace WebAPI.APIBackgroundService
         private static readonly TimeSpan MaxWaitTime = TimeSpan.FromSeconds(15);
         private static readonly TimeSpan CheckInterval = TimeSpan.FromSeconds(5);
 
-        private readonly ConcurrentDictionary<string, List<BaseLogDTO>> topicBatches = new();
+        // private readonly ConcurrentDictionary<string, List<BaseLogDTO>> topicBatches = new();
+        private readonly ConcurrentDictionary<string, ConcurrentQueue<BaseLogDTO>> topicBatches = new();
         private readonly ConcurrentDictionary<string, DateTime> firstReceivedTimes = new();
 
         // flush guard (0 = idle, 1 = flushing)
@@ -29,11 +31,13 @@ namespace WebAPI.APIBackgroundService
         public BlockingCollectionBackgroundService(
             IBlockingCollection<BaseLogDTO> queue,
             IProducerService producerService,
-            IKafkaMetadataService kafkaMetadataService)
+            IKafkaMetadataService kafkaMetadataService,
+            IHealthStateService healthStateService)
         {
             this.queue = queue;
             this.producerService = producerService;
             this.kafkaMetadataService = kafkaMetadataService;
+            this.healthStateService = healthStateService;
         }
 
         protected override async Task ExecuteAsync(CancellationToken stoppingToken)
@@ -63,8 +67,14 @@ namespace WebAPI.APIBackgroundService
 
                     var topic = item.MessageSource;
 
-                    var batch = topicBatches.GetOrAdd(topic, _ => new List<BaseLogDTO>());
-                    batch.Add(item);
+                    //var batch = topicBatches.GetOrAdd(topic, _ => new List<BaseLogDTO>());
+                    //batch.Add(item);
+
+                    var batch = topicBatches.GetOrAdd(
+    topic,
+    _ => new ConcurrentQueue<BaseLogDTO>());
+
+                    batch.Enqueue(item);
 
                     firstReceivedTimes.TryAdd(topic, DateTime.UtcNow);
 
@@ -106,32 +116,75 @@ namespace WebAPI.APIBackgroundService
         }
 
         // 🔹 ATOMIC FLUSH (LOCK YOK)
+        //private async Task TryFlushAsync(string topic, CancellationToken token)
+        //{
+        //    // aynı anda sadece 1 flush
+        //    if (!flushingTopics.TryAdd(topic, 1))
+        //        return;
+
+        //    try
+        //    {
+        //        if (!topicBatches.TryGetValue(topic, out var currentBatch) || currentBatch.Count == 0)
+        //            return;
+
+        //        // 🔥 ATOMIC SNAPSHOT
+        //        var snapshot = new List<BaseLogDTO>(currentBatch);
+
+        //        if (!topicBatches.TryUpdate(topic, new List<BaseLogDTO>(), currentBatch))
+        //            return;
+
+        //        firstReceivedTimes.TryRemove(topic, out _);
+
+        //        var success = await SendBatchAsync(topic, snapshot);
+
+        //        if (!success)
+        //        {
+        //            // 🔥 SAME BATCH RETRY
+        //            foreach (var log in snapshot)
+        //                await queue.AddCollection(log);
+        //        }
+        //    }
+        //    finally
+        //    {
+        //        flushingTopics.TryRemove(topic, out _);
+        //    }
+        //}
+
         private async Task TryFlushAsync(string topic, CancellationToken token)
         {
-            // aynı anda sadece 1 flush
             if (!flushingTopics.TryAdd(topic, 1))
                 return;
 
             try
             {
-                if (!topicBatches.TryGetValue(topic, out var currentBatch) || currentBatch.Count == 0)
+                if (!topicBatches.TryGetValue(topic, out var currentBatch) ||
+                    currentBatch.IsEmpty)
                     return;
 
-                // 🔥 ATOMIC SNAPSHOT
-                var snapshot = new List<BaseLogDTO>(currentBatch);
+                var snapshot = new List<BaseLogDTO>();
 
-                if (!topicBatches.TryUpdate(topic, new List<BaseLogDTO>(), currentBatch))
+                while (currentBatch.TryDequeue(out var log))
+                {
+                    snapshot.Add(log);
+
+                    if (snapshot.Count >= BatchSize)
+                        break;
+                }
+
+                if (snapshot.Count == 0)
                     return;
-
-                firstReceivedTimes.TryRemove(topic, out _);
 
                 var success = await SendBatchAsync(topic, snapshot);
 
                 if (!success)
                 {
-                    // 🔥 SAME BATCH RETRY
+                    // Şimdilik mevcut retry mantığını koruyoruz.
                     foreach (var log in snapshot)
                         await queue.AddCollection(log);
+                }
+                else if (currentBatch.IsEmpty)
+                {
+                    firstReceivedTimes.TryRemove(topic, out _);
                 }
             }
             finally
@@ -139,6 +192,9 @@ namespace WebAPI.APIBackgroundService
                 flushingTopics.TryRemove(topic, out _);
             }
         }
+
+
+
 
         // 🔹 KAFKA SEND (ALL OR NOTHING)
         private async Task<bool> SendBatchAsync(string topic, List<BaseLogDTO> batch)
@@ -149,8 +205,8 @@ namespace WebAPI.APIBackgroundService
 
                 if (failed.Count == 0)
                 {
-                    Console.ForegroundColor = ConsoleColor.Green;
-                    Console.WriteLine($"{topic} → {batch.Count} log gönderildi");
+                    //Console.ForegroundColor = ConsoleColor.Green;
+                  //  Console.WriteLine($"{topic} → {batch.Count} log gönderildi");
                     return true;
                 }
 
@@ -171,21 +227,43 @@ namespace WebAPI.APIBackgroundService
         }
 
         // 🔹 KAFKA HEALTH LOOP
+        //private async Task KafkaHealthLoopAsync(CancellationToken token)
+        //{
+        //    while (!token.IsCancellationRequested)
+        //    {
+        //        try
+        //        {
+        //            var alive = kafkaMetadataService.IsKafkaAlive();
+        //            Interlocked.Exchange(ref kafkaConnected, alive ? 1 : 0);
+        //        }
+        //        catch
+        //        {
+        //            Interlocked.Exchange(ref kafkaConnected, 0);
+        //        }
+
+        //        await Task.Delay(3000, token);
+        //    }
+        //}
+
+
         private async Task KafkaHealthLoopAsync(CancellationToken token)
         {
             while (!token.IsCancellationRequested)
             {
                 try
                 {
-                    var alive = kafkaMetadataService.IsKafkaAlive();
-                    Interlocked.Exchange(ref kafkaConnected, alive ? 1 : 0);
+                    var health = healthStateService.Get();
+
+                    Interlocked.Exchange(
+                        ref kafkaConnected,
+                        health.Kafka ? 1 : 0);
                 }
                 catch
                 {
                     Interlocked.Exchange(ref kafkaConnected, 0);
                 }
 
-                await Task.Delay(3000, token);
+                await Task.Delay(1000, token);
             }
         }
     }
